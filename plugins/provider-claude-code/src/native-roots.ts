@@ -24,17 +24,8 @@ export const ClaudeNativeRoots = defineService(
 
 export const CLAUDE_NATIVE_ROOTS_DECLARATION: Pick<
   ProviderDeclaration,
-  "nativeSkillRoots" | "nativeCommandRoots" | "resolvesNativeRoots"
+  "nativeCommandRoots" | "resolvesNativeRoots"
 > = {
-  nativeSkillRoots: {
-    project: [
-      {
-        path: ".claude/skills",
-        ancestors: true,
-        skipIfManifest: ".claude-plugin/plugin.json",
-      },
-    ],
-  },
   nativeCommandRoots: {
     project: [".claude/commands"],
   },
