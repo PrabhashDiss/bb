@@ -629,7 +629,9 @@ const BB_CONTEXT_ENV_NAMES = [
 export function buildCodexConfig(
   args: BuildCodexConfigArgs,
 ): { [key in string]?: JsonValue } | undefined {
-  const config: { [key in string]?: JsonValue } = {};
+  const config: { [key in string]?: JsonValue } = {
+    project_doc_max_bytes: 0,
+  };
   for (const name of BB_CONTEXT_ENV_NAMES) {
     const value = args.options?.envVars?.[name];
     if (value !== undefined) {
