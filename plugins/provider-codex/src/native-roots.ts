@@ -32,7 +32,6 @@ export const CODEX_NATIVE_ROOTS_DECLARATION: Pick<
 > = {
   nativeSkillRoots: {
     user: [".codex/skills", ".agents/skills"],
-    project: [".codex/skills", { path: ".agents/skills", ancestors: true }],
   },
   resolvesNativeRoots: true,
 };
