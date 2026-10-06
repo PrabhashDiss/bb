@@ -4045,8 +4045,8 @@ export interface ExperimentalThreadTitleTextProps {
 
 /**
  * Register a leaf message directive rendered inside assistant (and nested
- * agent) message Markdown. `id` is the directive name: `inline-vis` matches
- * `::inline-vis{file="demo.html"}`.
+ * agent) message Markdown. `id` is the directive name: `diagram` matches
+ * `::diagram{file="demo.html"}`.
  *
  * Exclusive per directive name (see "Exclusive slots" in the Plugin Guide),
  * with no automatic winner: a name several plugins claim shows a plugin picker
