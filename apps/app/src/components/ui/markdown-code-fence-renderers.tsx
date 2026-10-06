@@ -59,6 +59,7 @@ export type CodeFenceRendererRegistry = ReadonlyMap<string, CodeFenceRenderer>;
 export interface CodeFenceElementProps {
   "data-code-fence-offset"?: string;
   "data-code-fence-closed"?: string;
+  "data-html-fence-closed"?: string;
 }
 
 interface RemarkCodeFenceRenderersFile {
@@ -117,6 +118,27 @@ function isClosedCodeFence(node: Code, markdownSource: string): boolean {
     ) &&
     (node.value === "" || node.value.split("\n").length === lines.length - 2)
   );
+}
+
+export function remarkHtmlFencePreviews() {
+  return (tree: Root, file: RemarkCodeFenceRenderersFile): void => {
+    const markdownSource =
+      typeof file.value === "string" ? file.value : String(file.value ?? "");
+    visit(tree, "code", (node) => {
+      if (
+        (node.lang !== "html" && node.lang !== "svg") ||
+        node.meta ||
+        !isClosedCodeFence(node, markdownSource)
+      ) {
+        return;
+      }
+      node.data ??= {};
+      node.data.hProperties = {
+        ...node.data.hProperties,
+        dataHtmlFenceClosed: "true",
+      };
+    });
+  };
 }
 
 export function remarkCodeFenceRenderers(args: {
