@@ -50,6 +50,7 @@ const MARKDOWN_HTML_SCHEMA = {
       ...(defaultSchema.attributes?.code ?? []),
       "dataCodeFenceOffset",
       "dataCodeFenceClosed",
+      "dataHtmlFenceClosed",
     ],
     "bb-thread-mention": [
       "dataThreadId",

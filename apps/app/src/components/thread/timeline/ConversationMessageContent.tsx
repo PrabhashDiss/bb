@@ -509,6 +509,7 @@ function AssistantConversationMessage({
   const markdown = (
     <MarkdownPreview
       allowHtml
+      renderHtmlFences
       content={liveMarkdown}
       incrementalBlocks
       linkRouting={linkRouting}

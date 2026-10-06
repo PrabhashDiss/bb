@@ -38,7 +38,11 @@ import type {
   Options as ReactMarkdownOptions,
   UrlTransform,
 } from "react-markdown";
-import { LazyMarkdownHtml, useMarkdownHtmlSupport } from "./lazy-markdown-html";
+import {
+  LazyMarkdownHtml,
+  LazyMarkdownHtmlRender,
+  useMarkdownHtmlSupport,
+} from "./lazy-markdown-html";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -121,6 +125,7 @@ import {
 import {
   CodeFencePlaceholder,
   remarkCodeFenceRenderers,
+  remarkHtmlFencePreviews,
   useCodeFenceLanguages,
   type CodeFenceElementProps,
 } from "./markdown-code-fence-renderers.js";
@@ -150,6 +155,7 @@ import {
 
 interface MarkdownPreviewProps {
   allowHtml?: boolean;
+  renderHtmlFences?: boolean;
   className?: string;
   content: string;
   imagePolicy?: MarkdownImagePolicy;
@@ -339,12 +345,14 @@ const markdownRemarkPluginLists = new Map<string, MarkdownRemarkPlugins>();
 function resolveMarkdownRemarkPlugins({
   breaks,
   headingIds,
+  htmlFences,
   messageDirectives,
   promptMentions,
   threadMentions,
 }: {
   breaks: boolean;
   headingIds: boolean;
+  htmlFences: boolean;
   messageDirectives: boolean;
   promptMentions: boolean;
   threadMentions: boolean;
@@ -352,6 +360,7 @@ function resolveMarkdownRemarkPlugins({
   const key = [
     breaks,
     headingIds,
+    htmlFences,
     messageDirectives,
     promptMentions,
     threadMentions,
@@ -365,6 +374,9 @@ function resolveMarkdownRemarkPlugins({
     [remarkMath, { singleDollarTextMath: false }],
     remarkInlineDollarMath,
   ];
+  if (htmlFences) {
+    plugins.push(remarkHtmlFencePreviews);
+  }
   if (headingIds) {
     plugins.push(remarkHeadingIds);
   }
@@ -512,6 +524,7 @@ const areMarkdownPreviewPropsEqual: MarkdownPreviewPropsEqual = (
   next,
 ) =>
   (previous.allowHtml ?? false) === (next.allowHtml ?? false) &&
+  (previous.renderHtmlFences ?? false) === (next.renderHtmlFences ?? false) &&
   previous.className === next.className &&
   previous.content === next.content &&
   (previous.imagePolicy ?? "render") === (next.imagePolicy ?? "render") &&
@@ -834,12 +847,14 @@ function streamingCodeProps(html: string) {
 }
 
 function MarkdownCodeBlock({
+  canPreview,
   codeProps,
   codeText,
   imagePolicy,
   language,
   preferredTheme,
 }: {
+  canPreview: boolean;
   codeProps: ComponentPropsWithoutRef<"code">;
   codeText: string;
   imagePolicy: MarkdownImagePolicy;
@@ -850,6 +865,8 @@ function MarkdownCodeBlock({
   const toggleWrap = useContentHoldingToggle("top", () => {
     setSoftWrap((value) => !value);
   });
+  const [showCode, setShowCode] = useState(false);
+  const showsPreview = canPreview && !showCode;
   const highlightedHtml = useMemo(
     () =>
       language !== "mermaid"
@@ -875,7 +892,12 @@ function MarkdownCodeBlock({
   }
 
   return (
-    <div className="my-2 overflow-hidden rounded-md border border-border bg-surface-recessed">
+    <div
+      className={cn(
+        "my-2 overflow-hidden",
+        !showsPreview && "rounded-md border border-border bg-surface-recessed",
+      )}
+    >
       <div
         data-clipboard-ignore
         className="flex items-center justify-between pl-3 pr-1.5 pt-1.5"
@@ -884,25 +906,37 @@ function MarkdownCodeBlock({
           {language ?? ""}
         </span>
         <div className="flex items-center gap-0.5 max-md:pointer-coarse:gap-5">
-          <TooltipProvider delayDuration={300}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  aria-pressed={softWrap}
-                  aria-label={LINE_WRAP_LABEL}
-                  onClick={toggleWrap}
-                  className={cn(
-                    "inline-flex size-5 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground aria-pressed:text-foreground",
-                    COARSE_POINTER_INLINE_ICON_ACTION_CLASS,
-                  )}
-                >
-                  <Icon name="TextWrap" className="size-3" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">{LINE_WRAP_LABEL}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          {canPreview ? (
+            <button
+              type="button"
+              aria-label={showCode ? "Show preview" : "Show code"}
+              onClick={() => setShowCode((value) => !value)}
+              className="inline-flex h-5 items-center px-1 text-xs text-muted-foreground hover:text-foreground"
+            >
+              {showCode ? "Preview" : "Code"}
+            </button>
+          ) : null}
+          {showsPreview ? null : (
+            <TooltipProvider delayDuration={300}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-pressed={softWrap}
+                    aria-label={LINE_WRAP_LABEL}
+                    onClick={toggleWrap}
+                    className={cn(
+                      "inline-flex size-5 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground aria-pressed:text-foreground",
+                      COARSE_POINTER_INLINE_ICON_ACTION_CLASS,
+                    )}
+                  >
+                    <Icon name="TextWrap" className="size-3" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{LINE_WRAP_LABEL}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
           <CopyButton
             text={codeText}
             label="Copy code"
@@ -910,29 +944,36 @@ function MarkdownCodeBlock({
           />
         </div>
       </div>
-      <pre
-        className={cn(
-          "bb-code-highlight px-3 pb-3 pt-1",
-          softWrap
-            ? "whitespace-pre-wrap [overflow-wrap:anywhere]"
-            : "overflow-x-auto",
-        )}
-      >
-        {highlightedMarkup === null ? (
-          <code className="font-mono text-xs" {...codeProps}>
-            {codeText}
-          </code>
-        ) : (
-          <code
-            className={cn(
-              "font-mono text-xs",
-              language ? `language-${language}` : "",
-            )}
-            {...highlightedMarkup}
-            {...codeProps}
-          />
-        )}
-      </pre>
+      {canPreview ? (
+        <div hidden={showCode}>
+          <LazyMarkdownHtmlRender source={codeText} />
+        </div>
+      ) : null}
+      {showsPreview ? null : (
+        <pre
+          className={cn(
+            "bb-code-highlight px-3 pb-3 pt-1",
+            softWrap
+              ? "whitespace-pre-wrap [overflow-wrap:anywhere]"
+              : "overflow-x-auto",
+          )}
+        >
+          {highlightedMarkup === null ? (
+            <code className="font-mono text-xs" {...codeProps}>
+              {codeText}
+            </code>
+          ) : (
+            <code
+              className={cn(
+                "font-mono text-xs",
+                language ? `language-${language}` : "",
+              )}
+              {...highlightedMarkup}
+              {...codeProps}
+            />
+          )}
+        </pre>
+      )}
     </div>
   );
 }
@@ -946,16 +987,23 @@ function MarkdownCode({
   preferredTheme,
   rewriteLocalhostLinks,
   "data-code-fence-offset": codeFenceOffset,
+  "data-html-fence-closed": htmlFenceClosed,
   "data-code-fence-closed": codeFenceClosed,
   ...props
 }: MarkdownCodeRendererProps) {
   const rawCodeText = typeof children === "string" ? children : "";
   const language = getMarkdownCodeLanguage({ className: codeClassName });
-  const isBlock = isMarkdownCodeBlock({ codeText: rawCodeText, language });
   const codeText = rawCodeText.replace(/\n$/, "");
+  const isBlock = isMarkdownCodeBlock({ codeText: rawCodeText, language });
+  const canPreview =
+    (language === "html" || language === "svg") &&
+    htmlFenceClosed === "true" &&
+    imagePolicy === "render" &&
+    codeText.length <= 512_000;
   if (isBlock) {
     const original = (
       <MarkdownCodeBlock
+        canPreview={canPreview}
         codeProps={props}
         codeText={codeText}
         imagePolicy={imagePolicy}
@@ -1665,6 +1713,7 @@ function MarkdownFrontmatter({ source }: { source: string }) {
 
 function MarkdownPreviewComponent({
   allowHtml = false,
+  renderHtmlFences = false,
   className,
   content,
   imagePolicy = "render",
@@ -1800,6 +1849,7 @@ function MarkdownPreviewComponent({
       threadMentions?.preserveSoftBreaks === true ||
       promptMentions !== undefined,
     headingIds: headingAnchors,
+    htmlFences: renderHtmlFences,
     messageDirectives: hasMessageDirectives,
     promptMentions: promptMentions !== undefined,
     threadMentions: threadMentions !== undefined,
