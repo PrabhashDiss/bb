@@ -6,7 +6,6 @@ export const experimentKeys = [
   "performanceDiagnostics",
   "pluginUpdates",
   "serverRoutes",
-  "inlineVisEmbedAssets",
 ] as const;
 export const experimentKeySchema = z.enum(experimentKeys);
 export type ExperimentKey = z.infer<typeof experimentKeySchema>;
@@ -26,7 +25,6 @@ export const defaultExperiments: Experiments = {
   performanceDiagnostics: false,
   pluginUpdates: false,
   serverRoutes: false,
-  inlineVisEmbedAssets: false,
 };
 
 export const earlyAdopterExperiments: Experiments = {
@@ -35,5 +33,4 @@ export const earlyAdopterExperiments: Experiments = {
   performanceDiagnostics: false,
   pluginUpdates: true,
   serverRoutes: true,
-  inlineVisEmbedAssets: true,
 };

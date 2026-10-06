@@ -233,13 +233,10 @@ sign in with a pairing code; see Server access and Sign in other devices in
 again, also turns Require sign-in off.
 `pluginUpdates` lists plugin updates on Settings → Updates with Update and
 Update all, and counts them in the sidebar updates badge; see `bb guide plugins`.
-`inlineVisEmbedAssets` embeds the images, media, scripts and stylesheets an
-HTML file shown with `::inline-vis` references into the page, so they load
-over bb connect. It defaults on for early adopters.
 `bb settings general earlyAdopter on` (Settings → Experiments → Become an early
 adopter) turns on the experiments marked Early adopter, currently
-`compactExpiredCache`, `pluginUpdates`, `serverRoutes`, and
-`inlineVisEmbedAssets`; an experiment you set yourself keeps your value.
+`compactExpiredCache`, `pluginUpdates`, and `serverRoutes`; an experiment you
+set yourself keeps your value.
 
 Launcher settings
 
