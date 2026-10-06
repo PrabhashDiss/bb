@@ -1183,11 +1183,6 @@ const EXPERIMENT_DEFINITIONS: Record<
     description:
       "Machines learn every route in Settings → Machines (such as bb connect, Tailscale, the local network or your own address) and connect over the highest one in your order that answers. Adds Settings → Devices, where you sign in other browsers, phones and computers and can require sign-in, which the Local network route needs. Turning this off also turns off Require sign-in.",
   },
-  inlineVisEmbedAssets: {
-    label: "Show images in remote inline visualizations",
-    description:
-      "Inline visualizations of HTML files carry the images, stylesheets, scripts and media they reference, so those load when you use bb through bb connect. A page with many or large files takes longer to appear.",
-  },
   serverMove: {
     label: "Server move",
     description:
