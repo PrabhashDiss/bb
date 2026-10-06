@@ -142,7 +142,7 @@
   openWorkspaceFile }` — register a leaf
   assistant-message directive. Registration:
   `{ id, component }` where `id` is lowercase kebab-case beginning with a
-  letter (e.g. `inline-vis` matches `::inline-vis{file="demo.html"}`).
+  letter (e.g. `report-card` matches `::report-card{file="demo.html"}`).
   Props: `attributes` is a `Readonly<Record<string, string>>` of untrusted
   parsed key/values (validate your own fields); `source` is the original
   directive text (useful for diagnostics); `message` is
@@ -167,10 +167,7 @@
   exclusive-slots.md). Treat
   attributes as attacker-controlled even though the model emitted them;
   load file data through `bb.sdk.files` with root/host confinement
-  rather than trusting paths. Reference implementation:
-  `plugins/inline-vis` (a folder or thread-storage HTML file shown in a
-  borderless, sandboxed frame that follows the page's height and bb's theme,
-  including relative assets and normal web loading).
+  rather than trusting paths.
 - `experimental_codeFenceRenderer` → `{ code, language, status, index,
   message, Original }` — render fenced code blocks of chosen languages in
   assistant-message Markdown with a plugin component (e.g. a ` ```ui `
@@ -206,20 +203,18 @@
   didn't load), and your component replaces it when it registers. Mount at your final
   size for the same reason: a component that draws in stages (a frame that
   waits for its page to report a height) should remember its last size and
-  start there, as `plugins/inline-vis` does. A throw
+  start there. A throw
   affects that fence only, and BB tries the component again when the fence's
   `code` or `status` changes, so a renderer that fails on a half-streamed
   body recovers on the next chunk. Treat `code` as attacker-controlled even
   though the model emitted it: run generated markup or scripts in a sandboxed
-  frame, never in the bb page. Reference implementation:
-  `plugins/inline-vis` (a ` ```inline-vis ` block holding an HTML page).
+  frame, never in the bb page.
 - Wide blocks: in either slot, wrap a block in `experimental_WideBlock`
   (`{ fit, className?, children }`) to let it grow past the text column the
   way bb's tables do, up to 1100px and the room the timeline leaves.
   `fit: "fill"` takes the full width (frames, charts); `fit: "content"` sizes
   to the child. Where bb keeps blocks in the column (user messages,
   reasoning) the child stays at column width with horizontal scroll.
-  `plugins/inline-vis` wraps its HTML frames in it.
   Experimental: see `docs/api_to_audit.md`.
 - `experimental_messageMetadata` → React metadata beside realized user and assistant
   messages in the main timeline and embedded `ThreadChat`. Registration:
