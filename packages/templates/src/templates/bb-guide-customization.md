@@ -241,9 +241,6 @@ sign in with a pairing code; see Server access and Sign in other devices in
 again, also turns Require sign-in off.
 `pluginUpdates` lists plugin updates on Settings → Updates with Update and
 Update all, and counts them in the sidebar updates badge; see `bb guide plugins`.
-`inlineVisEmbedAssets` embeds the images, media, scripts and stylesheets an
-HTML file shown with `::inline-vis` references into the page, so they load
-over bb connect. It defaults on for early adopters.
 `replyToThreads` shows the Bulk reply plugin's Reply to N threads in the
 sidebar selection menu, one composer that sends a follow-up to every selected
 thread; `bb bulk-reply send` does the same from the CLI. It defaults on for
@@ -266,7 +263,7 @@ Turning it off with `bb settings experiment storedTimeline off` goes back to
 rebuilding and removes the kept rows.
 `bb settings general earlyAdopter on` (Settings → Experiments → Become an early
 adopter) turns on the experiments marked Early adopter, currently
-`compactExpiredCache`, `pluginUpdates`, `serverRoutes`, `inlineVisEmbedAssets`,
+`compactExpiredCache`, `pluginUpdates`, `serverRoutes`,
 `replyToThreads`, `bbHarness`, `mcpGateway`, `sidebarPagination`, and
 `storedTimeline`; an experiment you set yourself keeps your value.
 

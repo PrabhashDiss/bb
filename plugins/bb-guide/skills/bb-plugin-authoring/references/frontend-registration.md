@@ -129,7 +129,7 @@ export default definePluginApp((app) => {
     icon: "Smartphone",
     onActivate: ({ openPluginDetails }) => openPluginDetails(),
   });
-  app.slots.messageDirective({ id: "inline-vis", component: InlineVis });
+  app.slots.messageDirective({ id: "report-card", component: ReportCard });
   app.slots.experimental_codeFenceRenderer({
     id: "ui-blocks",
     languages: ["ui"],

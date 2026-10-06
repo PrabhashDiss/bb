@@ -29,10 +29,10 @@ function putGeneralSettings(harness: TestAppHarness, body: object) {
 
 async function configExperiments(harness: TestAppHarness) {
   const response = await harness.app.request("/api/v1/system/config");
-  const { reasoningSlider, ...experiments } = systemConfigResponseSchema.parse(
-    await readJson(response),
-  ).experiments;
+  const { reasoningSlider, inlineVisEmbedAssets, ...experiments } =
+    systemConfigResponseSchema.parse(await readJson(response)).experiments;
   expect(reasoningSlider).toBe(true);
+  expect(inlineVisEmbedAssets).toBe(false);
   return experiments;
 }
 

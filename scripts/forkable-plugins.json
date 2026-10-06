@@ -20,7 +20,6 @@
     "plugins/github-star",
     "plugins/server-switcher",
     "plugins/share",
-    "plugins/inline-vis",
     "plugins/keep-awake",
     "plugins/mcp",
     "plugins/memory",
