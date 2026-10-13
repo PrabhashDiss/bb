@@ -26,6 +26,17 @@ bb browser-automation close <session-id>
   instance with `bb browser instances --host <host> --json`. Add
   `--tab <tab-id>` only when the user asked you to use that open tab.
 
+To find a `--tab` id, list native tabs. `bb browser tabs` has no defaults and
+requires `--host`, `--instance`, `--generation`, and `--thread`. It lists only
+tabs owned by that thread in that one desktop window, so `tabs: []` means that
+thread has none there, not that the user has no browser tabs. Take `instanceId`
+and `generation` from `instances`:
+
+```sh
+bb browser instances --host <host-id> --json
+bb browser tabs --host <host-id> --instance <instance-id> --generation <generation> --thread "$BB_THREAD_ID" --json
+```
+
 Never switch machine or backend silently. If one is unavailable or its runtime
 fails to install, report that as a setup problem. `--machine` takes an exact
 host ID or an unambiguous name. Cloud browsers and arbitrary CDP endpoints are
