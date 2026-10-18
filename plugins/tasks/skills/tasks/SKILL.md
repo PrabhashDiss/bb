@@ -12,6 +12,10 @@ Keep the task's record useful, and report the outcome where the work is tracked.
 1. **Read it before acting**: `bb tasks show ABC-12`. It has the description,
    status, subtasks, comments, attachments, worker threads, and their pull
    requests. Add `--json` when the result drives commands or code.
+   The JSON nests the task record under `task`, so read fields from there:
+   `bb tasks show ABC-12 --json | jq '.task | {key,status}'`. Other top-level
+   keys are `project`, `labels`, `subtasks`, `attachments`, `taskThreads`,
+   `pullRequests`, `pullRequestUnavailableThreadIds`, and `comments`.
 
 2. **Fetch the attachments that matter** instead of guessing what is in them:
 
