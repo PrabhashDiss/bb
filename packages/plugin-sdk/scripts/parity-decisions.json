@@ -1354,6 +1354,7 @@
       "member .#PluginBoundThreadsArea.wait",
       "member .#PluginBrowserBbSdk.subscribe",
       "member .#PluginCli.register",
+      "member .#PluginCliCommand.missingOptionHint",
       "member .#PluginCliCommand.run",
       "member .#PluginCliRegistration.run",
       "member .#PluginCommandRegistration.isAvailable",
