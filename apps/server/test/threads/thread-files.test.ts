@@ -261,6 +261,7 @@ function installPurgeHook(
     [K in PluginHookName]: PluginHookRegistration<K>[];
   } = {
     "message.dispatch": [],
+    "experimental_thread.metadataSeed": [],
     "thread.delete_finalize": [
       {
         pluginId: "cold-storage-test",
