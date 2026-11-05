@@ -133,6 +133,10 @@ The whole shape of its arguments.
   permissionMode?: "accept-edits" | "auto" | "full";
   pinned?: boolean;
   pluginMetadata?: { [key: string]: unknown };
+  pluginMetadataSeed?: {
+    metadata: { [key: string]: unknown };
+    pluginId: string;
+  };
   pluginSubmission?: {
     data: unknown;
     pluginId: string;
@@ -213,6 +217,10 @@ The whole shape of its arguments.
   permissionMode?: "accept-edits" | "auto" | "full";
   pinned?: boolean;
   pluginMetadata?: { [key: string]: unknown };
+  pluginMetadataSeed?: {
+    metadata: { [key: string]: unknown };
+    pluginId: string;
+  };
   pluginSubmission?: {
     data: unknown;
     pluginId: string;

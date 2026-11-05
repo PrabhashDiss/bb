@@ -54,8 +54,8 @@ import { listEvents } from "@bb/db/testing";
 const WORKSPACE_PATH = "/tmp/dispatch-hooks-project";
 
 type HookRegistry = {
-  [K in PluginHookName]: PluginHookRegistration<K>[];
-};
+  [K in PluginHookName]?: PluginHookRegistration<K>[];
+} & { "message.dispatch": PluginHookRegistration<"message.dispatch">[] };
 
 function emptyRegistry(): HookRegistry {
   return { "message.dispatch": [], "thread.delete_finalize": [] };
@@ -65,8 +65,13 @@ function installHooks(
   registry: HookRegistry,
   options: { decisionTimeoutMs?: number } = {},
 ): void {
+  const hooks: { [K in PluginHookName]: PluginHookRegistration<K>[] } = {
+    "experimental_thread.metadataSeed": [],
+    "thread.delete_finalize": [],
+    ...registry,
+  };
   setPluginHookProvider({
-    listHooks: (hook) => registry[hook],
+    listHooks: (hook) => hooks[hook],
     invokeHook: (_pluginId, _label, run) => invokePluginInline(run),
     decisionTimeoutMs: options.decisionTimeoutMs ?? 10_000,
     isLoadingPlugins: () => false,

@@ -799,6 +799,10 @@ Start a thread with its first message. `environment` says where it works. A prov
   permissionMode?: "accept-edits" | "auto" | "full";
   pinned?: boolean;
   pluginMetadata?: { [key: string]: unknown };
+  pluginMetadataSeed?: {
+    metadata: { [key: string]: unknown };
+    pluginId: string;
+  };
   pluginSubmission?: {
     data: unknown;
     pluginId: string;
@@ -852,6 +856,10 @@ Start a thread with its first message. `environment` says where it works. A prov
   permissionMode?: "accept-edits" | "auto" | "full";
   pinned?: boolean;
   pluginMetadata?: { [key: string]: unknown };
+  pluginMetadataSeed?: {
+    metadata: { [key: string]: unknown };
+    pluginId: string;
+  };
   pluginSubmission?: {
     data: unknown;
     pluginId: string;
