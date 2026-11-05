@@ -71,6 +71,7 @@ function installDispatchHook(
   const registry: HookRegistry = {
     "thread.delete_finalize": [],
     "message.dispatch": [{ pluginId: "notice-test", handler }],
+    "experimental_thread.metadataSeed": [],
   };
   setPluginHookProvider({
     listHooks: (hook) => registry[hook],
