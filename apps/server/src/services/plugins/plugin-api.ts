@@ -654,6 +654,7 @@ export function createPluginApi(options: {
   };
   const hooks: PluginHookRecords = {
     "message.dispatch": null,
+    "experimental_thread.metadataSeed": null,
     "thread.delete_finalize": null,
   };
   const environmentCompositions = new Map<
