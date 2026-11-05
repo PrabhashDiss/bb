@@ -578,6 +578,7 @@ class LimiterPlugin {
     } = {
       "message.dispatch": this.registrations,
       "thread.delete_finalize": [],
+      "experimental_thread.metadataSeed": [],
     };
     this.registrations.push(registration, {
       pluginId: HOLDING_PLUGIN_ID,
