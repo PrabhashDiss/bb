@@ -214,6 +214,7 @@ it("drops failed activations without disturbing existing V1 slots", async () => 
   ).rejects.toThrow("activation failed");
   expect(harness.registrations.hooks).toEqual({
     "message.dispatch": null,
+    "experimental_thread.metadataSeed": null,
     "thread.delete_finalize": proceed,
   });
   expect(() => failed.on(dispatch, proceed)).toThrow();
