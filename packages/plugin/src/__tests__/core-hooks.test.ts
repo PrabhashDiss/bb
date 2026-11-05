@@ -131,6 +131,7 @@ it("frees its place when apply fails, and leaves the place of a V1 hook alone", 
   ).rejects.toThrow("no setup");
   expect(harness.registrations.hooks).toEqual({
     "message.dispatch": null,
+    "experimental_thread.metadataSeed": null,
     "thread.delete_finalize": proceed,
   });
   expect(late).toThrow("after this version stopped");
