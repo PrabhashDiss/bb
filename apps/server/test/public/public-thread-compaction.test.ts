@@ -124,6 +124,7 @@ function installDispatchHook(
     [K in PluginHookName]: PluginHookRegistration<K>[];
   } = {
     "thread.delete_finalize": [],
+    "experimental_thread.metadataSeed": [],
     "message.dispatch": [{ pluginId: "compaction-hook-test", handler }],
   };
   setPluginHookProvider({

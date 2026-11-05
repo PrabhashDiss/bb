@@ -59,6 +59,7 @@ afterEach(() => {
 function holdParentDeliveries(): void {
   const registry: HookRegistry = {
     "thread.delete_finalize": [],
+    "experimental_thread.metadataSeed": [],
     "message.dispatch": [
       {
         pluginId: "hold-parent",
