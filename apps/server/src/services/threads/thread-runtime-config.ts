@@ -461,7 +461,7 @@ export async function resolveThreadRuntimeCommandConfig(
     contributedEnv,
     dynamicTools,
     injectedSkillSources,
-    instructionMode: "append",
+    instructionMode: "replace",
     instructions,
     mcpServers,
     projectId: args.thread.projectId,
