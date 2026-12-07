@@ -75,3 +75,18 @@ export const systemMessageSubjectSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 export type SystemMessageSubject = z.infer<typeof systemMessageSubjectSchema>;
+
+export function isHiddenChildCompletionNotice(
+  kind: SystemMessageKind,
+  subject: SystemMessageSubject | null,
+): boolean {
+  if (kind === "child-completed") return true;
+  if (kind !== "child-outcome-batch" || subject?.kind !== "thread-batch") {
+    return false;
+  }
+  return (
+    subject.outcomes !== undefined &&
+    subject.outcomes.length > 0 &&
+    subject.outcomes.every((outcome) => outcome.status === "completed")
+  );
+}
