@@ -1,3 +1,4 @@
+import { isHiddenChildCompletionNotice } from "@bb/domain";
 import type { EventProjectionMessage } from "./event-projection-types.js";
 import { parseSentThreadMessage } from "./tool-call-parsing.js";
 
@@ -53,4 +54,22 @@ export function findLastTerminalTimelineMessage(
     }
   }
   return undefined;
+}
+
+/**
+ * System notices the UI never shows. They are dropped from the projection so
+ * they cannot split or count in a completed-turn summary. Suppressed tool-call
+ * notices are always dropped. A child-completed notice is dropped unless its
+ * request was rejected, because the parent never received it.
+ */
+export function isSuppressedSystemMessage(
+  message: EventProjectionMessage,
+): boolean {
+  if (message.kind !== "user" || message.initiator !== "system") return false;
+  const subject = message.systemMessageSubject;
+  return (
+    (subject?.kind === "tool-call" && subject.suppress) ||
+    (message.turnRequest.status !== "rejected" &&
+      isHiddenChildCompletionNotice(message.systemMessageKind, subject))
+  );
 }

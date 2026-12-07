@@ -1,4 +1,7 @@
-import type { ThreadQueuedMessage } from "@bb/domain";
+import {
+  isHiddenChildCompletionNotice,
+  type ThreadQueuedMessage,
+} from "@bb/domain";
 
 export function isTransientSystemNotice(
   queuedMessage: Pick<
@@ -13,12 +16,26 @@ export function isTransientSystemNotice(
   );
 }
 
+function isHiddenCompletionNotice(queuedMessage: ThreadQueuedMessage): boolean {
+  const notice = queuedMessage.systemNotice;
+  return (
+    notice !== null &&
+    queuedMessage.failureReason === null &&
+    isHiddenChildCompletionNotice(notice.kind, notice.subject)
+  );
+}
+
+function isHiddenNotice(queuedMessage: ThreadQueuedMessage): boolean {
+  return (
+    isTransientSystemNotice(queuedMessage) ||
+    isHiddenCompletionNotice(queuedMessage)
+  );
+}
+
 export function visibleQueuedMessages(
   queuedMessages: readonly ThreadQueuedMessage[],
 ): readonly ThreadQueuedMessage[] {
-  return queuedMessages.some(isTransientSystemNotice)
-    ? queuedMessages.filter(
-        (queuedMessage) => !isTransientSystemNotice(queuedMessage),
-      )
+  return queuedMessages.some(isHiddenNotice)
+    ? queuedMessages.filter((queuedMessage) => !isHiddenNotice(queuedMessage))
     : queuedMessages;
 }

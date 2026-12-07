@@ -219,15 +219,7 @@ function findRootTurnsRunningAtThreadMessages(
 }
 
 function isVisibleRootUserMessage(message: EventProjectionMessage): boolean {
-  return (
-    message.kind === "user" &&
-    !message.parentToolCallId &&
-    !(
-      message.initiator === "system" &&
-      message.systemMessageSubject?.kind === "tool-call" &&
-      message.systemMessageSubject.suppress
-    )
-  );
+  return message.kind === "user" && !message.parentToolCallId;
 }
 
 function applyExternalUserBoundaries(
