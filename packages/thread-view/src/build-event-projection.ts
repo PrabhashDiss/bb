@@ -63,6 +63,7 @@ import type {
   EventProjection,
 } from "./event-projection-types.js";
 import { getMessageStartedAt } from "./format-helpers.js";
+import { isSuppressedSystemMessage } from "./timeline-message-helpers.js";
 import {
   createProjectionState,
   finalizeProjectionState,
@@ -412,6 +413,9 @@ function appendProjectedUserMessage(
   state: ProjectionState,
   projectedClientUser: ProjectedUserMessage,
 ): void {
+  if (isSuppressedSystemMessage(projectedClientUser)) {
+    return;
+  }
   const key = projectedClientUser.id;
   if (state.seenUserKeys.has(key)) {
     return;

@@ -1002,13 +1002,45 @@ describe("buildThreadTimelineFromEvents", () => {
     expect(unsummarized.title).toBe(`Ran ${command}`);
   });
 
-  it("hides a delivered tool result whose tool row is suppressed and shows one whose tool row is not", () => {
+  it("hides suppressed tool results and completed child notices, and shows the rest", () => {
     const event = createTimelineEventFactory({ threadId: "thread-1" });
     const subject = (toolName: string, suppress: boolean) => ({
       kind: "tool-call" as const,
       toolName,
       suppress,
     });
+    const childNotice = (
+      text: string,
+      systemMessageKind:
+        | "child-completed"
+        | "child-failed"
+        | "child-outcome-batch",
+      statuses: ("completed" | "failed")[],
+    ) => {
+      const outcomes = statuses.map((status, index) => ({
+        threadId: `child-${index}`,
+        status,
+      }));
+      return event.clientTurnRequested({
+        initiator: "system",
+        systemMessageKind,
+        systemMessageSubject:
+          systemMessageKind === "child-outcome-batch"
+            ? { kind: "thread-batch", count: outcomes.length, outcomes }
+            : {
+                kind: "thread",
+                threadId: "child-0",
+                threadName: "child",
+                outcomes,
+              },
+        text,
+      });
+    };
+    const rejectedNotice = childNotice(
+      "rejected completion",
+      "child-completed",
+      ["completed"],
+    );
     const fixture = renderTimelineFixture({
       events: [
         event.clientTurnRequested({ text: "start" }),
@@ -1026,6 +1058,20 @@ describe("buildThreadTimelineFromEvents", () => {
           systemMessageSubject: subject("grill_round", false),
           text: "Your earlier grill_round tool call has finished.",
         }),
+        childNotice("child-completed", "child-completed", ["completed"]),
+        childNotice("child-failed", "child-failed", ["failed"]),
+        childNotice("completed batch", "child-outcome-batch", [
+          "completed",
+          "completed",
+        ]),
+        childNotice("mixed batch", "child-outcome-batch", [
+          "completed",
+          "failed",
+        ]),
+        childNotice("empty batch", "child-outcome-batch", []),
+        rejectedNotice,
+        event.clientTurnRejected({ requestId: rejectedNotice.data.requestId }),
+        event.clientTurnRequested({ text: "direct message" }),
       ],
       projectionOptions: {
         threadStatus: "idle",
@@ -1038,7 +1084,15 @@ describe("buildThreadTimelineFromEvents", () => {
     );
     expect(
       userRows.map((row) => row.kind === "conversation" && row.text),
-    ).toEqual(["start", "Your earlier grill_round tool call has finished."]);
+    ).toEqual([
+      "start",
+      "Your earlier grill_round tool call has finished.",
+      "child-failed",
+      "mixed batch",
+      "empty batch",
+      "rejected completion",
+      "direct message",
+    ]);
   });
 
   it("extracts the exact active Plan turn id from the accepted input scope", () => {

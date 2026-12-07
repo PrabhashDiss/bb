@@ -64,6 +64,7 @@ import {
   parseRejectedUsersFromClientRequest,
 } from "./user-message-parsing.js";
 import { getOrderedThreadEvents } from "./group-event-projection-turns.js";
+import { isSuppressedSystemMessage } from "./timeline-message-helpers.js";
 import { planTimelineRows, type TimelineRowPlan } from "./timeline-row-plan.js";
 import { extractThreadContextWindowUsage } from "./thread-context-window-usage.js";
 import {
@@ -576,7 +577,6 @@ function convertMessage(
 ): TimelineSourceRow[] {
   switch (message.kind) {
     case "user":
-      if (isSuppressedSystemMessage(message)) return [];
       return [
         {
           ...buildTimelineRowBase(message, options.rowIdPrefix),
@@ -941,16 +941,6 @@ function convertMessage(
     default:
       return assertNever(message);
   }
-}
-
-function isSuppressedSystemMessage(
-  message: EventProjectionUserMessage,
-): boolean {
-  return (
-    message.initiator === "system" &&
-    message.systemMessageSubject?.kind === "tool-call" &&
-    message.systemMessageSubject.suppress
-  );
 }
 
 function convertSteerMessage(

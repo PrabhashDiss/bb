@@ -187,22 +187,9 @@ export const LazyQueuedMessagesList = defineSplit<QueuedMessagesListProps>({
   tier: "intent",
 });
 
-export function QueuedMessagesPendingCard({
-  queuedMessageCount,
-}: {
-  queuedMessageCount: number;
-}) {
+export function QueuedMessagesPendingCard() {
   useEffect(() => {
     void LazyQueuedMessagesList.preload();
   }, []);
-  return (
-    <QueuedMessagesCardFrame
-      attached
-      expanded={false}
-      height={QUEUED_MESSAGES_COLLAPSED_HEIGHT}
-      queuedMessageCount={queuedMessageCount}
-    >
-      <span role="status" aria-label="Loading queued messages" />
-    </QueuedMessagesCardFrame>
-  );
+  return null;
 }
