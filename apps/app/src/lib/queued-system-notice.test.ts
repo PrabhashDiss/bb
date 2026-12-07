@@ -8,7 +8,7 @@ import {
 const notice = { kind: "child-completed" as const, subject: null };
 
 describe("visibleQueuedMessages", () => {
-  it("hides bb notices that are still collecting or being delivered", () => {
+  it("hides bb notices that are still collecting or being delivered, and completions while waiting on a busy thread", () => {
     const collecting = makeThreadQueuedMessage({
       id: "collecting",
       systemNotice: notice,
@@ -23,11 +23,69 @@ describe("visibleQueuedMessages", () => {
       id: "user",
       waitingOn: { kind: "time" },
     });
+    const busy = makeThreadQueuedMessage({
+      id: "busy",
+      systemNotice: notice,
+      waitingOn: { kind: "thread-busy" },
+    });
+    const busyFailure = makeThreadQueuedMessage({
+      id: "busy-failure",
+      systemNotice: { kind: "child-failed", subject: null },
+      waitingOn: { kind: "thread-busy" },
+    });
+    const rejectedCompletion = makeThreadQueuedMessage({
+      id: "rejected-completion",
+      systemNotice: notice,
+      waitingOn: { kind: "thread-busy" },
+      failureReason: "Provider rejected the turn",
+    });
+    const completedBatch = makeThreadQueuedMessage({
+      id: "completed-batch",
+      systemNotice: {
+        kind: "child-outcome-batch",
+        subject: {
+          kind: "thread-batch",
+          count: 2,
+          outcomes: [
+            { threadId: "a", status: "completed" },
+            { threadId: "b", status: "completed" },
+          ],
+        },
+      },
+      waitingOn: { kind: "thread-busy" },
+    });
+    const interruptedBatch = makeThreadQueuedMessage({
+      id: "interrupted-batch",
+      systemNotice: {
+        kind: "child-outcome-batch",
+        subject: {
+          kind: "thread-batch",
+          count: 2,
+          outcomes: [
+            { threadId: "a", status: "completed" },
+            { threadId: "b", status: "interrupted" },
+          ],
+        },
+      },
+      waitingOn: { kind: "thread-busy" },
+    });
     expect(
-      visibleQueuedMessages([collecting, user, delivering]).map(
-        (row) => row.id,
-      ),
-    ).toEqual(["user"]);
+      visibleQueuedMessages([
+        collecting,
+        user,
+        delivering,
+        busy,
+        busyFailure,
+        rejectedCompletion,
+        completedBatch,
+        interruptedBatch,
+      ]).map((row) => row.id),
+    ).toEqual([
+      "user",
+      "busy-failure",
+      "rejected-completion",
+      "interrupted-batch",
+    ]);
   });
 
   it("keeps bb notices that are stuck or failed", () => {
