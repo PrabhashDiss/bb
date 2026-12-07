@@ -768,15 +768,12 @@ describe("ThreadDetailPromptArea", () => {
     );
   });
 
-  it("shows queued work while its message details are loading", () => {
+  it("shows no queue frame while its message details are loading", () => {
     mocks.queuedMessages = undefined;
 
     renderPromptArea({ queuedMessageCount: 1 });
 
-    screen.getByRole("status", { name: "Loading queued messages" });
-    expect(screen.getByLabelText("Queued messages").textContent).toContain(
-      "Queue1",
-    );
+    expect(screen.queryByLabelText("Queued messages")).toBeNull();
   });
 
   it("keeps sent-message edit submission out of the normal send path", () => {
