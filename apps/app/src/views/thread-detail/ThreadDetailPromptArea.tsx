@@ -2339,7 +2339,7 @@ export function ThreadDetailPromptArea({
           />
         ) : null}
         {shouldHideComposer ? null : queuedMessagesPending ? (
-          <QueuedMessagesPendingCard queuedMessageCount={queuedMessageCount} />
+          <QueuedMessagesPendingCard />
         ) : (
           <LazyQueuedMessagesList
             attachedToComposer={true}
@@ -2409,7 +2409,6 @@ export function ThreadDetailPromptArea({
       childThreadsSection,
       pendingTodos,
       displayedProcessingQueuedMessage,
-      queuedMessageCount,
       drawerQueuedMessages,
       queuedMessagesPending,
       resolveMentionLink,

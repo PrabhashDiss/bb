@@ -24,6 +24,7 @@ import { useConnectionAwareQueryState } from "@/hooks/queries/connection-aware-q
 import { threadTimelineQueryKey } from "@/hooks/queries/query-keys";
 import { isTransientReadError } from "@/hooks/queries/query-helpers";
 import { useThreadTimeline } from "@/hooks/queries/thread-detail-queries";
+import { visibleTimelineRows } from "@/lib/queued-system-notice";
 import { BbHttpError, sdk } from "@/lib/sdk";
 
 type TimelineQueryResultProp =
@@ -344,7 +345,7 @@ export function useThreadTimelineController({
       ? loadedTimeline.rows
       : (latestTimeline?.rows ?? []);
   const timelineRows = appendPendingSteerRows(
-    loadedRows,
+    visibleTimelineRows(loadedRows),
     latestTimeline?.pendingSteers ?? [],
   );
   const hasResolvedTimeline =
