@@ -67,7 +67,7 @@ it("downloads the queue only for queued work, warming it from the pending summar
   expect(view.container.innerHTML).toBe("");
   expect(mocks.imported).not.toHaveBeenCalled();
 
-  view.rerender(<QueuedMessagesPendingCard queuedMessageCount={2} />);
+  view.rerender(<QueuedMessagesPendingCard />);
   await vi.waitFor(() => expect(mocks.imported).toHaveBeenCalledOnce());
   view.rerender(
     <Queue
@@ -86,10 +86,10 @@ it("downloads the queue only for queued work, warming it from the pending summar
   expect(
     screen.queryByRole("button", { name: "Send queued message 1 now" }),
   ).toBeNull();
-  view.rerender(<QueuedMessagesPendingCard queuedMessageCount={2} />);
+  view.rerender(<QueuedMessagesPendingCard />);
   await settleLazyModules();
   expect(mocks.imported).toHaveBeenCalledOnce();
-  screen.getByRole("status", { name: "Loading queued messages" });
+  expect(view.container.innerHTML).toBe("");
   expect(
     screen.queryByRole("button", { name: "Send queued message 1 now" }),
   ).toBeNull();

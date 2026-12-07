@@ -1070,6 +1070,309 @@ describe("buildThreadTimelineFromEvents", () => {
     ).toEqual(["start", "Your earlier grill_round tool call has finished."]);
   });
 
+  it("hides child-completed notices and keeps other child outcomes and direct messages", () => {
+    const event = createTimelineEventFactory({ threadId: "thread-1" });
+    const outcome = (status: "completed" | "failed") => ({
+      threadId: "child-1",
+      status,
+    });
+    const notice = (
+      text: string,
+      systemMessageKind:
+        | "child-completed"
+        | "child-failed"
+        | "child-outcome-batch",
+      outcomes: ReturnType<typeof outcome>[],
+    ) =>
+      event.clientTurnRequested({
+        initiator: "system",
+        systemMessageKind,
+        systemMessageSubject:
+          systemMessageKind === "child-outcome-batch"
+            ? { kind: "thread-batch", count: outcomes.length, outcomes }
+            : {
+                kind: "thread",
+                threadId: "child-1",
+                threadName: "child",
+                outcomes,
+              },
+        text,
+      });
+    const fixture = renderTimelineFixture({
+      events: [
+        event.clientTurnRequested({ text: "start" }),
+        event.turnStarted({ turnId: "turn-1" }),
+        event.turnCompleted({ turnId: "turn-1" }),
+        notice("completed", "child-completed", [outcome("completed")]),
+        notice("all completed batch", "child-outcome-batch", [
+          outcome("completed"),
+          outcome("completed"),
+        ]),
+        notice("failed", "child-failed", [outcome("failed")]),
+        notice("mixed batch", "child-outcome-batch", [
+          outcome("completed"),
+          outcome("failed"),
+        ]),
+        event.clientTurnRequested({ text: "direct message" }),
+      ],
+      projectionOptions: {
+        threadStatus: "idle",
+        turnMessageDetail: "full",
+      },
+    });
+
+    expect(
+      fixture.rows.flatMap((row) =>
+        row.kind === "conversation" && row.role === "user" ? [row.text] : [],
+      ),
+    ).toEqual(["start", "failed", "mixed batch", "direct message"]);
+  });
+
+  describe("child-completed notice delivered to a parent", () => {
+    const completedNotice = (
+      event: ReturnType<typeof createTimelineEventFactory>,
+      target: { kind: "auto" | "steer"; expectedTurnId: string },
+    ) =>
+      event.clientTurnRequested({
+        initiator: "system",
+        systemMessageKind: "child-completed",
+        systemMessageSubject: {
+          kind: "thread",
+          threadId: "child-1",
+          threadName: "child",
+          outcomes: [{ threadId: "child-1", status: "completed" }],
+        },
+        target,
+        text: "child finished",
+      });
+    const conversationTexts = (rows: ReturnType<typeof buildTimelineRows>) =>
+      rows.flatMap((row) =>
+        row.kind === "conversation" ? [`${row.role}:${row.text}`] : [],
+      );
+
+    it("keeps assistant output around a notice accepted mid-turn", () => {
+      const event = createTimelineEventFactory({ threadId: "thread-1" });
+      const notice = completedNotice(event, {
+        kind: "steer",
+        expectedTurnId: "turn-1",
+      });
+      const rows = buildTimelineRows(
+        fromRows([
+          event.clientTurnRequested({ text: "start" }),
+          event.turnStarted({ turnId: "turn-1" }),
+          event.assistantCompleted({ itemId: "msg-1", text: "before" }),
+          notice,
+          event.inputAccepted({
+            clientRequestId: notice.data.requestId,
+            turnId: "turn-1",
+          }),
+          event.assistantCompleted({ itemId: "msg-2", text: "after" }),
+          event.turnCompleted({ turnId: "turn-1" }),
+        ]),
+        "idle",
+      );
+
+      expect(conversationTexts(rows)).toEqual([
+        "user:start",
+        "assistant:before",
+        "assistant:after",
+      ]);
+    });
+
+    it.each(["steer", "auto", "suppressed-tool-result"] as const)(
+      "keeps one summary with the same id and count when a %s notice lands mid-turn",
+      (kind) => {
+        const turnRows = (withNotice: boolean) => {
+          const event = createTimelineEventFactory({ threadId: "thread-1" });
+          const notice =
+            kind === "suppressed-tool-result"
+              ? event.clientTurnRequested({
+                  initiator: "system",
+                  systemMessageKind: "tool-result-delivered",
+                  systemMessageSubject: {
+                    kind: "tool-call",
+                    toolName: "AskUserQuestion",
+                    suppress: true,
+                  },
+                  target: { kind: "steer", expectedTurnId: "turn-1" },
+                  text: "tool finished",
+                })
+              : completedNotice(event, { kind, expectedTurnId: "turn-1" });
+          return buildTimelineRows(
+            fromRows([
+              event.clientTurnRequested({ text: "start" }),
+              event.turnStarted({ turnId: "turn-1" }),
+              event.commandStarted({ itemId: "c1", command: "ls" }),
+              event.commandCompleted({
+                itemId: "c1",
+                command: "ls",
+                exitCode: 0,
+              }),
+              ...(withNotice
+                ? [
+                    notice,
+                    event.inputAccepted({
+                      clientRequestId: notice.data.requestId,
+                      turnId: "turn-1",
+                    }),
+                  ]
+                : []),
+              event.commandStarted({ itemId: "c2", command: "pwd" }),
+              event.commandCompleted({
+                itemId: "c2",
+                command: "pwd",
+                exitCode: 0,
+              }),
+              event.assistantCompleted({ itemId: "msg-1", text: "done" }),
+              event.turnCompleted({ turnId: "turn-1" }),
+            ]),
+            "idle",
+          ).filter((row) => row.kind === "turn");
+        };
+
+        const withNotice = turnRows(true);
+        const withoutNotice = turnRows(false);
+        expect(withNotice).toHaveLength(1);
+        expect(withNotice.map((row) => row.id)).toEqual(
+          withoutNotice.map((row) => row.id),
+        );
+        expect(withNotice[0]?.summaryCount).toBe(
+          withoutNotice[0]?.summaryCount,
+        );
+      },
+    );
+
+    it("keeps the wakeup turn's assistant output when the parent was idle", () => {
+      const event = createTimelineEventFactory({ threadId: "thread-1" });
+      const notice = completedNotice(event, {
+        kind: "auto",
+        expectedTurnId: "turn-1",
+      });
+      const rows = buildTimelineRows(
+        fromRows([
+          event.clientTurnRequested({ text: "start" }),
+          event.turnStarted({ turnId: "turn-1" }),
+          event.assistantCompleted({ itemId: "msg-1", text: "first" }),
+          event.turnCompleted({ turnId: "turn-1" }),
+          notice,
+          event.turnStarted({ turnId: "turn-2" }),
+          event.inputAccepted({
+            clientRequestId: notice.data.requestId,
+            turnId: "turn-2",
+          }),
+          event.assistantCompleted({ itemId: "msg-2", text: "reacting" }),
+          event.turnCompleted({ turnId: "turn-2" }),
+          event.clientTurnRequested({ text: "direct message" }),
+        ]),
+        "idle",
+      );
+
+      expect(conversationTexts(rows)).toEqual([
+        "user:start",
+        "assistant:first",
+        "assistant:reacting",
+        "user:direct message",
+      ]);
+    });
+
+    it("keeps a completion notice rejected in the same page visible", () => {
+      const event = createTimelineEventFactory({ threadId: "thread-1" });
+      const notice = completedNotice(event, {
+        kind: "steer",
+        expectedTurnId: "turn-1",
+      });
+      const rows = buildTimelineRows(
+        fromRows([
+          event.turnStarted({ turnId: "turn-1" }),
+          notice,
+          event.clientTurnRejected({ requestId: notice.data.requestId }),
+        ]),
+        "idle",
+      );
+
+      expect(conversationTexts(rows)).toEqual(["user:child finished"]);
+    });
+
+    it("keeps a completion notice rejected in earlier context visible", () => {
+      const event = createTimelineEventFactory({ threadId: "thread-1" });
+      const notice = completedNotice(event, {
+        kind: "steer",
+        expectedTurnId: "turn-1",
+      });
+      const rows = buildTimelineRows(
+        fromRows([event.turnStarted({ turnId: "turn-1" }), notice]),
+        "idle",
+        null,
+        {
+          acceptedClientRequestEvents: [],
+          rejectedClientRequestEvents: fromRows([
+            event.clientTurnRejected({ requestId: notice.data.requestId }),
+          ]),
+        },
+      );
+
+      expect(conversationTexts(rows)).toEqual(["user:child finished"]);
+    });
+
+    it("does not render a pending steer notice", () => {
+      const event = createTimelineEventFactory({ threadId: "thread-1" });
+      const rows = buildTimelineRows(
+        fromRows([
+          event.turnStarted({ turnId: "turn-1" }),
+          completedNotice(event, { kind: "steer", expectedTurnId: "turn-1" }),
+        ]),
+        "active",
+      );
+
+      expect(conversationTexts(rows)).toEqual([]);
+    });
+  });
+
+  it.each([
+    ["undefined outcomes", undefined],
+    ["empty outcomes", []],
+  ])("keeps a child outcome batch with %s visible", (_name, outcomes) => {
+    const event = createTimelineEventFactory({ threadId: "thread-1" });
+    const rows = buildTimelineRows(
+      fromRows([
+        event.clientTurnRequested({
+          initiator: "system",
+          systemMessageKind: "child-outcome-batch",
+          systemMessageSubject: { kind: "thread-batch", count: 2, outcomes },
+          text: "batch",
+        }),
+      ]),
+      "idle",
+    );
+
+    expect(
+      rows.filter((row) => row.kind === "conversation" && row.role === "user"),
+    ).toHaveLength(1);
+  });
+
+  it("keeps a child needs-attention notice visible", () => {
+    const event = createTimelineEventFactory({ threadId: "thread-1" });
+    const rows = buildTimelineRows(
+      fromRows([
+        event.clientTurnRequested({
+          initiator: "system",
+          systemMessageKind: "child-needs-attention",
+          systemMessageSubject: {
+            kind: "thread",
+            threadId: "child-1",
+            threadName: "child",
+          },
+          text: "needs attention",
+        }),
+      ]),
+      "idle",
+    );
+
+    expect(
+      rows.filter((row) => row.kind === "conversation" && row.role === "user"),
+    ).toHaveLength(1);
+  });
+
   it("extracts the exact active Plan turn id from the accepted input scope", () => {
     const event = createTimelineEventFactory({ threadId: "thread-1" });
     const requestId = "creq_23456789ab";

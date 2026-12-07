@@ -30,6 +30,57 @@ describe("visibleQueuedMessages", () => {
     ).toEqual(["user"]);
   });
 
+  it("hides child-completed notices even while waiting on a busy thread, but keeps failures", () => {
+    const completed = makeThreadQueuedMessage({
+      id: "completed",
+      systemNotice: notice,
+      waitingOn: { kind: "thread-busy" },
+    });
+    const failed = makeThreadQueuedMessage({
+      id: "failed",
+      systemNotice: { kind: "child-failed", subject: null },
+      waitingOn: { kind: "thread-busy" },
+    });
+    expect(
+      visibleQueuedMessages([completed, failed]).map((row) => row.id),
+    ).toEqual(["failed"]);
+  });
+
+  it("hides a queued batch of only completions and keeps one with an interruption", () => {
+    const batch = (id: string, statuses: ("completed" | "interrupted")[]) =>
+      makeThreadQueuedMessage({
+        id,
+        systemNotice: {
+          kind: "child-outcome-batch",
+          subject: {
+            kind: "thread-batch",
+            count: statuses.length,
+            outcomes: statuses.map((status, index) => ({
+              threadId: `child-${index}`,
+              status,
+            })),
+          },
+        },
+        waitingOn: { kind: "thread-busy" },
+      });
+    expect(
+      visibleQueuedMessages([
+        batch("all", ["completed", "completed"]),
+        batch("mixed", ["completed", "interrupted"]),
+      ]).map((row) => row.id),
+    ).toEqual(["mixed"]);
+  });
+
+  it("keeps a failed child-completed notice visible", () => {
+    const failedDelivery = makeThreadQueuedMessage({
+      id: "failed-delivery",
+      systemNotice: notice,
+      waitingOn: { kind: "thread-busy" },
+      failureReason: "Provider rejected the turn",
+    });
+    expect(visibleQueuedMessages([failedDelivery])).toEqual([failedDelivery]);
+  });
+
   it("keeps bb notices that are stuck or failed", () => {
     expect(
       isTransientSystemNotice(
