@@ -120,6 +120,7 @@ async function listHostRootPathCandidates(
       includeHidden: command.includeHidden,
       excludeNames: command.excludeNames,
       respectGitIgnore: command.respectGitIgnore,
+      recursive: command.recursive,
       limit: command.limit,
       ...(command.query ? { query: command.query } : {}),
     });

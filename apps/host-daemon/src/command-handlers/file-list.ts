@@ -65,6 +65,7 @@ interface ListPathsRecursivelyArgs extends PathListInclusion {
   excludeNames: ReadonlySet<string>;
   ignoredPaths: ReadonlySet<string>;
   maxPaths: number;
+  recursive: boolean;
   results: ListedPath[];
 }
 
@@ -73,6 +74,7 @@ interface ListWorkspacePathsArgs extends PathListInclusion {
   includeHidden: boolean;
   excludeNames: readonly string[];
   respectGitIgnore: boolean;
+  recursive?: boolean;
 }
 
 interface ListWorkspacePathCandidatesArgs extends ListWorkspacePathsArgs {
@@ -113,6 +115,7 @@ export function listWorkspacePaths(
     args.respectGitIgnore,
     args.includeFiles,
     args.includeDirectories,
+    args.recursive ?? true,
   ]);
   const cached = cachedListings.get(key);
   const cachedAgeMs = cached ? Date.now() - cached.completedAt : null;
@@ -202,6 +205,7 @@ async function discoverWorkspacePaths(
     includeFiles: args.includeFiles,
     includeDirectories: args.includeDirectories,
     maxPaths,
+    recursive: args.recursive ?? true,
     results,
   });
   return results;
@@ -382,10 +386,12 @@ async function listPathsRecursively(
           name: entry.name,
         });
       }
-      await listPathsRecursively({
-        ...args,
-        dir: fullPath,
-      });
+      if (args.recursive) {
+        await listPathsRecursively({
+          ...args,
+          dir: fullPath,
+        });
+      }
       continue;
     }
 

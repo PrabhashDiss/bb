@@ -134,10 +134,14 @@ async function loadVirtualSyncVault(initial: Record<string, VirtualFile>) {
       files: {
         async listPaths(args) {
           const prefix = args.path.endsWith("/") ? args.path : `${args.path}/`;
+          const isListed = (entry: string) =>
+            entry.startsWith(prefix) &&
+            (args.recursive !== false ||
+              !entry.slice(prefix.length).includes("/"));
           const paths = [
             ...(args.includeDirectories
               ? [...directories]
-                  .filter((entry) => entry.startsWith(prefix))
+                  .filter(isListed)
                   .map((entry) => ({
                     kind: "directory" as const,
                     path: entry.slice(prefix.length),
@@ -148,7 +152,7 @@ async function loadVirtualSyncVault(initial: Record<string, VirtualFile>) {
               : []),
             ...(args.includeFiles
               ? [...files.keys()]
-                  .filter((entry) => entry.startsWith(prefix))
+                  .filter(isListed)
                   .map((entry) => ({
                     kind: "file" as const,
                     path: entry.slice(prefix.length),

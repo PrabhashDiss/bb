@@ -60,6 +60,7 @@ export const hostPathListRequestSchema = z
     includeFiles: z.boolean(),
     includeDirectories: z.boolean(),
     includeHidden: z.boolean().optional(),
+    recursive: z.boolean().optional(),
     excludeNames: fileListExcludeNamesRequestSchema,
   })
   .strict();
