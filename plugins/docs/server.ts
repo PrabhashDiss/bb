@@ -432,16 +432,59 @@ export default async function plugin(
     }
   }
 
-  function listVaultPaths(vault: Vault, signal?: AbortSignal) {
-    return bb.sdk.files.listPaths({
+  async function listVaultPaths(
+    vault: Vault,
+    signal?: AbortSignal,
+    directory = "",
+    recursive = true,
+  ) {
+    const result = await bb.sdk.files.listPaths({
       ...hostArgs(vault),
-      path: vault.rootPath,
+      path: directory
+        ? localFilePath(vault.rootPath, directory)
+        : vault.rootPath,
       includeFiles: true,
       includeDirectories: true,
       includeHidden: false,
+      recursive,
       limit: MAX_TREE_ENTRIES,
       ...(signal ? { signal } : {}),
     });
+    return {
+      // A host that predates `recursive` ignores it and lists the whole subtree.
+      paths: result.paths
+        .filter((entry) => recursive || !/[\\/]/.test(entry.path))
+        .map((entry) => ({
+          kind: entry.kind,
+          path: directory ? `${directory}/${entry.path}` : entry.path,
+        })),
+      truncated: result.truncated,
+    };
+  }
+
+  // Walks from the vault root one directory level at a time, so the listing
+  // root is a real (non-symlink) directory. Returns null when it is absent.
+  async function listVaultSubtree(vault: Vault, directory: string) {
+    let current = "";
+    for (const segment of directory.split("/")) {
+      const level = await listVaultPaths(vault, undefined, current, false);
+      if (level.truncated) {
+        throw new Error(
+          `Directory ${JSON.stringify(current || ".")} exceeds ${MAX_TREE_ENTRIES} entries; narrow the sync scope`,
+        );
+      }
+      current = current ? `${current}/${segment}` : segment;
+      if (
+        !level.paths.some(
+          (entry) => entry.kind === "directory" && entry.path === current,
+        )
+      ) {
+        return null;
+      }
+    }
+    const subtree = await listVaultPaths(vault, undefined, directory);
+    subtree.paths.unshift({ kind: "directory", path: directory });
+    return subtree;
   }
 
   async function listEntries(
@@ -1022,7 +1065,13 @@ export default async function plugin(
         content: file.content,
       });
     } else {
-      const result = await listVaultPaths(vault);
+      const result =
+        normalizedScope.kind === "folder"
+          ? await listVaultSubtree(vault, normalizedScope.path)
+          : await listVaultPaths(vault);
+      if (!result) {
+        throw new Error(`Folder does not exist: ${normalizedScope.path}`);
+      }
       if (result.truncated) {
         throw new Error(
           `Sync scope exceeds ${MAX_TREE_ENTRIES} entries; narrow the folder scope`,
@@ -1042,16 +1091,6 @@ export default async function plugin(
           }
         })
         .sort((left, right) => left.path.localeCompare(right.path));
-      if (
-        normalizedScope.kind === "folder" &&
-        !accessible.some(
-          (entry) =>
-            entry.path === normalizedScope.path ||
-            entry.path.startsWith(`${normalizedScope.path}/`),
-        )
-      ) {
-        throw new Error(`Folder does not exist: ${normalizedScope.path}`);
-      }
       for (const entry of accessible) {
         if (entry.kind === "directory") {
           directories.push(entry.path);
@@ -1164,19 +1203,54 @@ export default async function plugin(
       ],
       "Sync request",
     );
-    const currentListing = await listVaultPaths(vault);
-    if (currentListing.truncated) {
-      throw new Error(
-        `Vault exceeds ${MAX_TREE_ENTRIES} entries; narrow the sync scope`,
-      );
+    // Validation only needs the directories along touched paths (matched
+    // case-insensitively) and the full contents of deleted directories.
+    const touchedAncestors = new Set<string>([""]);
+    for (const touched of [
+      ...writes.map((write) => write.path),
+      ...deletes.map((deletion) => deletion.path),
+      ...directories,
+      ...deleteDirectories,
+    ]) {
+      const parts = touched.toLowerCase().split("/");
+      for (let index = 1; index < parts.length; index += 1) {
+        touchedAncestors.add(parts.slice(0, index).join("/"));
+      }
     }
-    const currentEntries: SyncTreeEntry[] = currentListing.paths.map(
-      (entry) => ({
-        path: requireVaultPath(entry.path.replace(/\\/g, "/")),
-        kind: entry.kind,
-        operation: "existing vault entry",
-      }),
+    const deletedDirectoryKeys = new Set(
+      deleteDirectories.map((directory) => directory.toLowerCase()),
     );
+    const currentEntries: SyncTreeEntry[] = [];
+    const collectListing = async (directory: string, recursive: boolean) => {
+      const listing = await listVaultPaths(
+        vault,
+        undefined,
+        directory,
+        recursive,
+      );
+      if (listing.truncated) {
+        throw new Error(
+          `Directory ${JSON.stringify(directory || ".")} exceeds ${MAX_TREE_ENTRIES} entries; narrow the sync scope`,
+        );
+      }
+      for (const entry of listing.paths) {
+        const entryPath = requireVaultPath(entry.path.replace(/\\/g, "/"));
+        currentEntries.push({
+          path: entryPath,
+          kind: entry.kind,
+          operation: "existing vault entry",
+        });
+        if (!recursive && entry.kind === "directory") {
+          const key = entryPath.toLowerCase();
+          if (deletedDirectoryKeys.has(key)) {
+            await collectListing(entryPath, true);
+          } else if (touchedAncestors.has(key)) {
+            await collectListing(entryPath, false);
+          }
+        }
+      }
+    };
+    await collectListing("", false);
     assertValidTree(currentEntries, "Vault");
     const currentByPath = new Map(
       currentEntries.map((entry) => [entry.path, entry]),

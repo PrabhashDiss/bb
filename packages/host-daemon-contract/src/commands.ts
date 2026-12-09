@@ -558,6 +558,7 @@ const hostListPathsCommandSchema = z
     includeDirectories: z.boolean(),
     includeHidden: z.boolean(),
     respectGitIgnore: z.boolean(),
+    recursive: z.boolean().optional(),
     excludeNames: fileListExcludeNamesSchema,
   })
   .refine((command) => command.includeFiles || command.includeDirectories, {

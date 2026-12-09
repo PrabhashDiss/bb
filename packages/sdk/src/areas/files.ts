@@ -47,6 +47,7 @@ export interface FileListArgs {
 export interface PathListArgs extends FileListArgs {
   includeFiles: boolean;
   includeDirectories: boolean;
+  recursive?: boolean;
 }
 
 export interface FileMkdirArgs {
@@ -150,6 +151,7 @@ export function createFilesArea(args: CreateSdkAreaArgs): FilesArea {
               limit: input.limit,
               path: input.path,
               query: input.query,
+              recursive: input.recursive,
             },
           },
           ...signalRequestArgs(input.signal),

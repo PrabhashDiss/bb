@@ -273,6 +273,9 @@ export function registerFileRoutes(app: Hono, deps: AppDeps): void {
           includeHidden:
             payload.includeHidden ?? WORKSPACE_PATH_LIST_INCLUDE_HIDDEN,
           respectGitIgnore: false,
+          ...(payload.recursive !== undefined
+            ? { recursive: payload.recursive }
+            : {}),
           excludeNames: [
             ...(payload.excludeNames ?? DEFAULT_PATH_LIST_EXCLUDE_NAMES),
           ],
